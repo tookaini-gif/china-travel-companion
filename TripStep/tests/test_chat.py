@@ -85,6 +85,17 @@ class ChatTests(unittest.TestCase):
         r=merchant_reply(MerchantReply(text='38一份煎蘑菇',state=state,place='餐厅'))
         self.assertTrue(r['recognized']);self.assertEqual(r['price'],38);self.assertEqual(r['dish'],'煎蘑菇')
         self.assertIn('pan-fried mushrooms',r['message_en']);self.assertIn('CNY 80',r['message_en'])
+    def test_multiple_dishes_are_preserved_with_hypothetical_total(self):
+        state=ChatState(scenario='food',budget=80,allergies=['peanut'],allergy_known=True,dietary=['vegetarian'])
+        r=merchant_reply(MerchantReply(text='清炒白菜18元，煎蘑菇30元，没有花生，你看可以吗？',state=state,place='餐厅'))
+        self.assertEqual([(x['name'],x['price']) for x in r['items']],[('清炒白菜',18),('煎蘑菇',30)])
+        self.assertIn('CNY 48',r['message_en']);self.assertIn('not selected quantities',r['message_en'])
+    def test_reported_no_sharing_does_not_repeat_the_question(self):
+        state=ChatState(scenario='food',budget=80,allergies=['peanut'],allergy_known=True,dietary=['vegetarian'])
+        r=merchant_reply(MerchantReply(text='不会与花生共用，放心，一切都没问题。',state=state,place='餐厅'))
+        self.assertEqual(r['cross_contact'],'reported_not_shared');self.assertIsNone(r['card'])
+        self.assertIn('not an independent safety verification',r['message_en'])
+        self.assertNotIn('Please check cross-contact',r['message_en'])
     def test_over_budget_staff_quote(self):
         state=ChatState(scenario='food',budget=80)
         r=merchant_reply(MerchantReply(text='这个菜100元，你要点吗？',state=state,place='餐厅'))

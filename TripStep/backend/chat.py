@@ -257,6 +257,20 @@ def turn(data:Turn):
         en,zh=('I have the key constraints. Review the summary, then we can find or check an actual option.','关键信息已记下。请看一下条件摘要，接下来可以查找或核对真实方案。')
     return {'state':state.model_dump(),'ready':not field,'switched':switched,'message_en':en,'message_zh':zh}
 
+def menu_items_from_report(raw):
+    # Extract explicit dish-price pairs from a user-relayed message.
+    labels={'清炒白菜':'stir-fried Chinese cabbage','煎蘑菇':'pan-fried mushrooms','炒蘑菇':'stir-fried mushrooms'}
+    items=[]
+    for part in re.split(r'[，,。;；!！?？]',raw):
+        match=re.search(r'^\s*([\u4e00-\u9fffA-Za-z][\u4e00-\u9fffA-Za-z ]{0,20}?)\s*(\d+(?:\.\d+)?)\s*(?:元|块|rmb\b|cny\b|yuan\b)',part,re.I)
+        if match:name=match.group(1).strip();price=float(match.group(2))
+        else:
+            match=re.search(r'(\d+(?:\.\d+)?)\s*(?:元|块)?\s*(?:一|每|/)\s*份\s*([\u4e00-\u9fffA-Za-z]{1,20})',part)
+            if not match:continue
+            price=float(match.group(1));name=match.group(2).strip()
+        if 0<price<=100000:items.append({'name':name,'name_en':labels.get(name,name),'price':price})
+    return items[:15]
+
 class MerchantReply(BaseModel):
     text:str=Field(min_length=1,max_length=4000)
     state:ChatState
@@ -270,16 +284,26 @@ def merchant_reply(data:MerchantReply):
     if not re.search(r'花生|过敏|素食|素的|素菜|蘑菇|菌菇|卖完|售罄|没有了|元|块|价|要点|要不要|下单|sold out|unavailable|peanut|allerg|vegetarian|mushroom|(?:\d+\s*(?:cny|rmb|yuan))|order|staff|服务员|商家|店员|交叉|共用',low,re.I):return {'recognized':False}
     match=re.search(r'(\d+(?:\.\d+)?)\s*(?:元|块|rmb\b|cny\b|yuan\b|(?:一|每|/)\s*份|per\s+(?:serving|portion)|each\b)',low)
     amount=float(match.group(1)) if match else None
+    items=menu_items_from_report(raw)
     dish=re.search(r'(?:^|[，,。;；])\s*([\u4e00-\u9fffA-Za-z][\u4e00-\u9fffA-Za-z ]{0,20}?)\s*\d+(?:\.\d+)?\s*(?:元|块)',raw)
     if not dish:
         dish=re.search(r'\d+(?:\.\d+)?\s*(?:元|块)?\s*(?:一|每|/)\s*份\s*([\u4e00-\u9fffA-Za-z]{1,20})',raw)
-    dish_name=dish.group(1).strip() if dish else None
+    dish_name=items[0]['name'] if items else (dish.group(1).strip() if dish else None)
     en='I understand this as a message from the restaurant, relayed by you; I have not independently verified it.'
     zh='我把这理解为你转述的餐厅回复，尚未独立核实。'
     if re.search(r'没有花生|不含花生|no peanuts?',low) and not re.search(r'不确定|不清楚|无法确认|可能|maybe|not sure|uncertain',low):
         en+=' The reported reply says there are no peanuts.'
         zh+=' 转述内容表示没有花生。'
-    if amount is not None:
+    if len(items)>1:
+        en+=' The reported dishes are '+', '.join(f'{x["name_en"]} (CNY {x["price"]:g})' for x in items)+'.'
+        zh+=' 转述的菜品：'+'、'.join(f'{x["name"]}{x["price"]:g}元' for x in items)+'。'
+        subtotal=sum(x['price'] for x in items)
+        en+=f' One of each would be CNY {subtotal:g} before any extra charges; you have not selected quantities yet.'
+        zh+=f' 如果各点一份，小计{subtotal:g}元，其他费用和实际份数尚未确认。'
+        if state.budget is not None:
+            en+=f' Your total budget remains CNY {state.budget:g}.'
+            zh+=f' 你的总预算仍为{state.budget:g}元。'
+    elif amount is not None:
         name=(dish_name or 'the item')
         english_name={'煎蘑菇':'pan-fried mushrooms','炒蘑菇':'stir-fried mushrooms'}.get(name,name)
         en+=f' The quoted price for {english_name} is CNY {amount:g}.'
@@ -302,13 +326,18 @@ def merchant_reply(data:MerchantReply):
         total=amount*state.guests
         en+=f' If all {state.guests} guests each order one at that price, the hypothetical subtotal is CNY {total:g}, before fees; the actual order and suitable dishes are not confirmed.'
         zh+=f' 假设{state.guests}人各点一份，餐费小计为{total:g}元，其他费用和实际点餐方案尚未确认。'
-    if state.allergies or state.extra_allergy:
+    cross_unknown=bool(re.search(r'不确定|不清楚|无法确认|不能保证|not sure|uncertain|cannot confirm',low))
+    no_shared=not cross_unknown and bool(re.search(r'(?:不会|不|没有|无需).{0,12}(?:花生).{0,12}共用|(?:不会|不|没有).{0,6}共用|(?:no|not)\s+shar(?:e|ed|ing)',low))
+    if (state.allergies or state.extra_allergy) and no_shared:
+        en+=' You report that staff said there would be no shared equipment with peanuts. This is a staff statement, not an independent safety verification.'
+        zh+=' 你转述店员表示不会与花生共用；这是店员的说法，并非平台独立核实。'
+    if (state.allergies or state.extra_allergy) and not no_shared:
         en+=' Even if staff say the dish has no allergens, that does not establish whether oil, cookware and preparation surfaces are shared. Please check cross-contact and all ingredients; if staff cannot confirm, choose another option.'
         zh+=' 即使对方说菜里没有过敏原，也不能证明油、锅具和操作台没有交叉接触。请确认全部食材和共用设备；如果对方无法确认，请换一个选择。'
     if (state.allergies or state.extra_allergy) and re.search(r'(?:共用|同一|同样).{0,12}(?:油|锅|厨具|设备|台面)|(?:锅|油|设备|台面).{0,12}共用|shared (?:oil|pans?|cookware|equipment)',low) and not re.search(r'不共用|没有共用|不会共用|not shared|no shared',low):
         en+=' The reported shared equipment or oil may cause cross-contact: do not treat this as safe; ask for an alternative.'
         zh+=' 转述内容提到共用设备或油，可能发生交叉接触：不要将其视为安全，请询问其他选择。'
-    if state.dietary:
+    if state.dietary and not no_shared:
         en+=' Also check the ingredients and sauces meet your dietary requirements.'
         zh+=' 还需确认食材和酱料符合你的饮食要求。'
     en+=' I have not ordered or paid. After checking, you can decide whether to order directly with the restaurant.'
@@ -320,10 +349,10 @@ def merchant_reply(data:MerchantReply):
         who_en=(f'{count} of us do not eat pork. ' if count else 'Some of us do not eat pork. ')
         card={'zh':who_zh+'请问有哪些不含猪肉的菜？酱料和汤底是否含猪肉？每份多少钱，四人用餐大约需要多久？' if state.guests==4 else who_zh+'请问有哪些不含猪肉的菜？酱料和汤底是否含猪肉？每份多少钱，需要多久？',
               'en':who_en+'Which dishes contain no pork, including in sauces and broth? What is the price per portion and how long will the meal take?'}
-    if 'peanut' in state.allergies and 'vegetarian' in state.dietary:
+    if 'peanut' in state.allergies and 'vegetarian' in state.dietary and not no_shared:
         card={'zh':'谢谢。我对花生过敏，也吃素。请问这道菜的所有食材和酱料是否符合我的饮食要求？用油、锅具或操作台会与花生共用吗？如果不能确定，请告诉我。',
               'en':'Thank you. I have a peanut allergy and eat vegetarian food. Do all ingredients and sauces meet my dietary needs? Are the oil, cookware or preparation surfaces shared with peanuts? Please tell me if you are unsure.'}
-    return {'recognized':True,'message_en':en,'message_zh':zh,'price':amount,'dish':dish_name,'card':card}
+    return {'recognized':True,'message_en':en,'message_zh':zh,'price':amount,'dish':dish_name,'items':items,'cross_contact':'reported_not_shared' if no_shared else 'unknown','card':card}
 
 
 class ConversationMessage(BaseModel):
