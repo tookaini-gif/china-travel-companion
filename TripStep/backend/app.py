@@ -11,6 +11,9 @@ from .models import TaskInput, EventInput
 from .store import Store, Conflict, NotFound
 from .engine import TransitionError, CATALOG, RULES
 from .intent import llm_proposal
+from .version import source_build_id
+
+STARTUP_BUILD_ID=source_build_id()
 
 app=FastAPI(title='TripStep Action Agent',version='1.0.0')
 store=Store(os.getenv('TRIPSTEP_DB') or ROOT/'.runtime/tripstep.db')
@@ -45,7 +48,7 @@ async def transition(request,exc):return JSONResponse({'detail':str(exc)},status
 @app.get('/api/health')
 def health():
     conf=settings()
-    return {'service':'TripStep','version':'1.1.0','mode':'assisted_real','llm_configured':bool(conf['LLM_API_KEY']),
+    return {'service':'TripStep','version':'1.1.0','mode':'assisted_real','build_id':STARTUP_BUILD_ID,'source_changed':STARTUP_BUILD_ID!=source_build_id(),'llm_configured':bool(conf['LLM_API_KEY']),
         'llm_model':conf['LLM_MODEL'],'timezone':'Asia/Shanghai','real_booking':False,'real_payment':False,
         'live_map':bool(conf['AMAP_KEY']),'catalog':'fixed_demo_fixtures'}
 

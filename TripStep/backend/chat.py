@@ -271,6 +271,8 @@ def merchant_reply(data:MerchantReply):
     match=re.search(r'(\d+(?:\.\d+)?)\s*(?:元|块|rmb\b|cny\b|yuan\b|(?:一|每|/)\s*份|per\s+(?:serving|portion)|each\b)',low)
     amount=float(match.group(1)) if match else None
     dish=re.search(r'(?:^|[，,。;；])\s*([\u4e00-\u9fffA-Za-z][\u4e00-\u9fffA-Za-z ]{0,20}?)\s*\d+(?:\.\d+)?\s*(?:元|块)',raw)
+    if not dish:
+        dish=re.search(r'\d+(?:\.\d+)?\s*(?:元|块)?\s*(?:一|每|/)\s*份\s*([\u4e00-\u9fffA-Za-z]{1,20})',raw)
     dish_name=dish.group(1).strip() if dish else None
     en='I understand this as a message from the restaurant, relayed by you; I have not independently verified it.'
     zh='我把这理解为你转述的餐厅回复，尚未独立核实。'

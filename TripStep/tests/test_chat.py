@@ -80,6 +80,11 @@ class ChatTests(unittest.TestCase):
         state=ChatState(scenario='food',budget=80,allergies=['peanut'],allergy_known=True)
         r=merchant_reply(MerchantReply(text='没有花生，但是共用锅具',state=state,place='餐厅'))
         self.assertIn('do not treat this as safe',r['message_en'])
+    def test_price_first_staff_reply_translates_dish(self):
+        state=ChatState(scenario='food',budget=80,allergies=['peanut'],allergy_known=True,dietary=['vegetarian'])
+        r=merchant_reply(MerchantReply(text='38一份煎蘑菇',state=state,place='餐厅'))
+        self.assertTrue(r['recognized']);self.assertEqual(r['price'],38);self.assertEqual(r['dish'],'煎蘑菇')
+        self.assertIn('pan-fried mushrooms',r['message_en']);self.assertIn('CNY 80',r['message_en'])
     def test_over_budget_staff_quote(self):
         state=ChatState(scenario='food',budget=80)
         r=merchant_reply(MerchantReply(text='这个菜100元，你要点吗？',state=state,place='餐厅'))
