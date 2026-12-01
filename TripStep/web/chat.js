@@ -68,7 +68,7 @@ export default {name:'TravelChat',props:['lang','user','initialText','initialSce
   try{const data=await api('/api/chat/nearby?'+new URLSearchParams({keyword,location:place.location}));const places=(data.places||[]).filter(p=>p.location).slice(0,5);if(!places.length){reply('No matching places were returned within 3 km. Try another location or search term.','3 公里内没有查到匹配地点，可以换个地点或搜索词。');return}reply('Choose a place. Prices, opening hours, ingredients and allergy safety are not verified.','请选择地点。价格、营业时间、配料和过敏安全尚未核实。',{places,placeKind:'candidate'})}catch(e){reply('Nearby search is unavailable: '+e.message,'附近搜索暂时不可用：'+e.message)}
  }
  async function handleNearbyRequest(text){
-  const categories=[[/\b(?:bubble tea|boba|milk tea)\b|奶茶|珍珠奶茶/i,'奶茶'],[/\bcoffee(?: shop)?\b|咖啡(?:店)?/i,'咖啡'],[/\bpharmac(?:y|ies)\b|药店/i,'药店']]
+  const categories=[[/\b(?:bubble tea|boba|milk tea)\b|奶茶|珍珠奶茶/i,'奶茶'],[/\bcoffee(?: shop)?\b|咖啡(?:店)?/i,'咖啡']]
   const match=categories.find(([re])=>re.test(text));if(!match)return false
   if(!/(?:\b(?:find|search|look|near|nearby|next|another|other|order|want|where|shop|place|cafe)\b|找|附近|旁边|周边|下一|另外|其他|想喝|想买|哪里)/i.test(text))return false
   const relative=/(?:this|that|previous|last|the vegetarian|刚才|之前|这家|那家|附近|旁边|周边)/i.test(text)
