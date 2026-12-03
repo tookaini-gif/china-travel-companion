@@ -39,7 +39,7 @@ def main():
     parser.add_argument('--no-browser',action='store_true')
     args=parser.parse_args()
     if not (1<=args.port<=65535):parser.error('Port must be between 1 and 65535')
-    missing=[m for m in ['fastapi','uvicorn','dotenv','openai','PIL','httpx'] if not importlib.util.find_spec(m)]
+    missing=[m for m in ['fastapi','uvicorn','dotenv','openai','PIL','httpx','pypinyin','tzdata'] if not importlib.util.find_spec(m)]
     if missing:
         print('首次运行，正在为 TripStep 单独安装依赖……',flush=True)
         DEPS.mkdir(parents=True,exist_ok=True)

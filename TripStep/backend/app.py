@@ -23,6 +23,8 @@ from .chat import router as chat_router
 app.include_router(accounts_router)
 app.include_router(live_router)
 app.include_router(chat_router)
+from classic.backend.main import app as classic_app
+app.mount('/classic-agent', classic_app)
 
 @app.middleware('http')
 async def local_guard(request:Request,call_next):
@@ -116,4 +118,5 @@ def evaluation():
 @app.get('/')
 def home():return FileResponse(ROOT/'web/index.html')
 
+app.mount('/classic',StaticFiles(directory=ROOT/'classic/frontend/dist',html=True),name='classic')
 app.mount('/',StaticFiles(directory=ROOT/'web'),name='web')

@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def source_build_id():
-    files=list((ROOT/'backend').rglob('*.py'))+[ROOT/'web/chat.js',ROOT/'web/chat.css']
+    files=list((ROOT/'backend').rglob('*.py'))+list((ROOT/'classic/backend').glob('*.py'))+[ROOT/'classic/frontend/dist/index.html',ROOT/'web/chat.js',ROOT/'web/chat.css',ROOT/'web/preview.js']
     digest=hashlib.sha256()
     for path in sorted(files,key=lambda p:p.as_posix()):
         if path.is_file():
