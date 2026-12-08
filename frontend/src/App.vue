@@ -49,6 +49,7 @@
   </div>
   <CompanionSettings v-model:open="settingsOpen" :ui-lang="uiLang"/>
   <PhotoPicker v-model:open="photoPickerOpen" :ui-lang="uiLang" @choose="choosePhotoMode"/>
+  <JourneyPlanner :ui-lang="uiLang"/>
  </div>
 </template>
 
@@ -69,6 +70,7 @@ import TravelResult from './components/TravelResult.vue'
 import PhotoPicker from './components/PhotoPicker.vue'
 import { consumeSSE } from './lib/sse'
 import AccountPanel from './components/AccountPanel.vue'
+import JourneyPlanner from './components/JourneyPlanner.vue'
 
 const inputText = ref('')
 const loading = ref(false)

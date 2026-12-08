@@ -8,8 +8,10 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "backend"))
 from main import app
 from auth import router as auth_router
+from trip_agent import router as trip_agent_router
 
 app.include_router(auth_router)
+app.include_router(trip_agent_router)
 
 @app.get("/", include_in_schema=False)
 def home(embedded: str | None = None):

@@ -7,6 +7,10 @@ export default defineConfig({
     host: '0.0.0.0',
     allowedHosts: ['.trycloudflare.com'],
     proxy: {
+      '/api/trip-agent': {
+        target: 'http://localhost:8000',
+        changeOrigin: false,
+      },
       '/api/auth': {
         target: 'http://localhost:8000',
         changeOrigin: false,
