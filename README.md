@@ -1,4 +1,50 @@
-# 中国旅行搭子 Render 部署
+# TripStep · 中国旅行搭子
+
+## 2026-12-08 账号功能
+
+本次从 GitHub `main`（`f1052d16`）新建独立分支，使用本地 `携程旅行AI_UI_V6_1_20261003/trip觅食队_中国旅行搭子/hackathon/frontend` 的蓝白 UI。
+品牌标题改为 TripStep，顶部增加账号入口，支持邮箱注册、登录、退出和刷新后恢复登录。
+五个原有后端业务文件、前端旅行请求/对话/地图/菜单逻辑没有修改；匿名用户仍可使用原功能。协作者分支不参与本次修改。
+
+账号由独立 `backend/auth.py` 提供，`app.py` 在静态文件挂载前注册路由：
+
+| 接口 | 用途 |
+| --- | --- |
+| `POST /api/auth/register` | 昵称、邮箱和密码注册，成功后自动登录 |
+| `POST /api/auth/login` | 邮箱与密码登录 |
+| `GET /api/auth/me` | 查询当前用户；未登录返回 `user: null` |
+| `POST /api/auth/logout` | 撤销当前会话并清除 Cookie |
+
+密码为 10–128 字符，使用每用户独立随机盐的 PBKDF2-SHA256（600,000 次）保存。
+会话有效期 7 天，使用 HttpOnly、SameSite=Lax Cookie，数据库只保存会话令牌的哈希；退出后令牌立即失效。
+账号接口独立校验同源并限制登录/注册尝试次数，不改变原旅行接口的访问方式。
+
+### 运行与存储
+
+原启动方式仍为 `uvicorn app:app --host 0.0.0.0 --port $PORT`，无新增生产依赖。
+默认数据库为 `data/tripstep-auth.sqlite3`，首次注册时自动创建；数据库及测试产物已排除出 Git。
+
+- `TRIPSTEP_AUTH_DB`：可选，指定 SQLite 文件的完整路径。
+- `TRIPSTEP_AUTH_COOKIE_SECURE`：生产环境可设为 `true` 强制 HTTPS Cookie；默认 HTTPS/公网主机启用，HTTP localhost 开发关闭。
+- `TRIPSTEP_AUTH_ORIGINS`：可选，逗号分隔的完整同站开发源；默认仅同源，跨站浏览器请求始终拒绝。Vite 为 `/api/auth` 单独保留 Host，无需此设置。
+
+**线上账号持久化需要持久磁盘。** 现有 Render Free 配置未配置持久磁盘，重部署或实例替换可能清空本地数据库。
+正式存储账号前，应配置持久磁盘并将 `TRIPSTEP_AUTH_DB` 指向该磁盘（例如 `/var/data/tripstep-auth.sqlite3`），并安排备份。本次不修改现有 Render 服务或协作者的部署配置。
+本功能不发送验证邮件，也未包含找回密码或对话云同步。
+
+### 验证
+
+```sh
+pip install -r requirements.txt httpx
+python -m unittest discover -s tests -p test_auth.py -v
+cd frontend
+pnpm build:deploy
+```
+
+已通过账号接口测试，以及 320/360/390/1024/1440px 浏览器检查：真实注册、登录、错误密码、退出撤销、刷新恢复、跨源拒绝。
+匿名旅行卡片使用固定响应检查前端兼容性；未调用付费模型或地图 API。
+
+以下保留原部署说明及历史记录；当前分支不再加载暖色主题。
 
 ## 2026-10-30 最终版与界面更新
 

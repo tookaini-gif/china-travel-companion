@@ -4,7 +4,7 @@ import {translate,cardText} from '../lib/i18n'
 import {ref,computed,watch,onMounted,onUnmounted} from 'vue'
 import {useReducedMotion} from 'motion-v'
 import {defaultCards} from '../lib/preferences'
-import {ArrowUpRight, ArrowLeft, ArrowRight} from '@lucide/vue'
+import {ArrowUpRight} from '@lucide/vue'
 const p=defineProps(['cards','uiLang','autoplay','paused']),emit=defineEmits(['launch'])
 const index=ref(0),travelDirection=ref(1),dragX=ref(0),dragging=ref(false),phase=ref('idle'),returning=ref(null),hover=ref(false)
 const stack=ref(null),reduced=useReducedMotion()
@@ -88,11 +88,6 @@ onMounted(resetTimer);onUnmounted(clear)
     </button>
    </article>
    <span class="sr-only">{{c('Use left and right arrow keys, or drag a card.','使用左右方向键，或横向拖动卡片。')}} {{index+1}} / {{cards.length}}</span>
-  </div>
-  <div class="album-navigation">
-   <span class="album-count"><strong>{{String(index+1).padStart(2,'0')}}</strong><span>/ {{String(cards.length).padStart(2,'0')}}</span></span>
-   <span class="album-nav-label">{{c('A little inspiration','旅行灵感，翻一翻')}}</span>
-   <div class="album-nav-buttons"><button type="button" @click="flip(-1)" :disabled="cards.length<2||phase==='flying'||phase==='returning'" :aria-label="c('Previous inspiration','上一张灵感')"><ArrowLeft :size="17"/></button><button type="button" @click="flip(1)" :disabled="cards.length<2||phase==='flying'||phase==='returning'" :aria-label="c('Next inspiration','下一张灵感')"><ArrowRight :size="17"/></button></div>
   </div>
  </section>
 </template>
