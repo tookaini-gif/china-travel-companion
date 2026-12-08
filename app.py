@@ -7,6 +7,9 @@ from fastapi.staticfiles import StaticFiles
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "backend"))
 from main import app
+from auth import router as auth_router
+
+app.include_router(auth_router)
 
 @app.get("/", include_in_schema=False)
 def home(embedded: str | None = None):

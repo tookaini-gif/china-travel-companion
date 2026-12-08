@@ -2,7 +2,6 @@ import { createApp } from 'vue'
 import './style.css'
 import './travel-ui.css'
 import './clean-ui.css'
-import './warm-ui.css'
 import App from './App.vue'
 import PreviewHost from './PreviewHost.vue'
 

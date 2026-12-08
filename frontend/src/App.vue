@@ -1,22 +1,17 @@
 <template>
  <div :lang="uiLang" :dir="uiLang==='ar'?'rtl':'ltr'" class="app-shell" :class="{ 'in-conversation': conversationActive,'has-options':optionsOpen }" :style="shellStyle">
 
-  <header dir="ltr" class="floating-header" :class="{'header-hidden':headerHidden}" :style="headerStyle" :aria-hidden="headerHidden" :inert="headerHidden">
-   <a class="companion-brand" href="https://www.trip.com" target="_blank" rel="noopener" aria-label="Trip.com"><span class="brand-emblem"><Navigation :size="19" fill="currentColor"/></span><span>Trip<span class="brand-blue">.com</span><small aria-label="CHINA COMPANION"><span v-for="(letter,i) in 'CHINA COMPANION'" :key="i" aria-hidden="true">{{letter===' '?'\u00a0':letter}}</span></small></span></a>
+  <header dir="ltr" class="floating-header tripstep-header" :class="{'header-hidden':headerHidden}" :style="headerStyle" :aria-hidden="headerHidden" :inert="headerHidden">
+   <a class="companion-brand" href="https://www.trip.com" target="_blank" rel="noopener" aria-label="TripStep"><span class="brand-emblem"><Navigation :size="19" fill="currentColor"/></span><span>Trip<span class="brand-blue">Step</span><small aria-label="CHINA COMPANION"><span v-for="(letter,i) in 'CHINA COMPANION'" :key="i" aria-hidden="true">{{letter===' '?'\u00a0':letter}}</span></small></span></a>
 
-   <div class="header-controls"><button class="language-control" @click="toggleUiLang" :aria-label="languageButtonLabel"><span :class="{lit:activeLanguageSide===0}">{{languageGlyph(languagePair[0])}}</span><i>/</i><span :class="{lit:activeLanguageSide===1}">{{languageGlyph(languagePair[1])}}</span></button><button class="settings-control" @click="settingsOpen=true" :aria-label="c('Settings','设置')"><Settings :size="20"/></button><button class="new-chat-control" @click="newJourney" :disabled="loading||selectionPending"><Plus :size="17"/><span class="new-chat-label">{{c('New chat','开启新对话')}}</span></button></div>
+   <div class="header-controls"><button class="language-control" @click="toggleUiLang" :aria-label="languageButtonLabel"><span :class="{lit:activeLanguageSide===0}">{{languageGlyph(languagePair[0])}}</span><i>/</i><span :class="{lit:activeLanguageSide===1}">{{languageGlyph(languagePair[1])}}</span></button><button class="settings-control" @click="settingsOpen=true" :aria-label="c('Settings','设置')"><Settings :size="20"/></button><button class="new-chat-control" @click="newJourney" :disabled="loading||selectionPending" :aria-label="c('New chat','开启新对话')"><Plus :size="17"/><span class="new-chat-label">{{c('New chat','开启新对话')}}</span></button><AccountPanel :ui-lang="uiLang"/></div>
   </header>
 
   <main ref="chatScroller" class="chat-scroll" :style="{ '--tray-space': trayOccupiesSpace ? trayHeight+'px':'0px' }" @scroll.passive="onChatScroll" @wheel.passive="onUserScroll" @touchmove.passive="onUserScroll" @pointerdown.passive="onUserScroll" @keydown="onScrollKey">
    <div class="stage-width">
     <AnimatePresence mode="wait">
      <Motion v-if="!conversationActive" key="welcome" class="welcome-stage" :initial="{opacity:0,y:reducedMotion?0:25}" :animate="{opacity:1,y:0}" :exit="{opacity:0,y:reducedMotion?0:-32,scale:.96,filter:reducedMotion?'none':'blur(9px)'}" :transition="{duration:reducedMotion?0:.45}">
-      <div class="welcome-copy">
-       <span class="welcome-eyebrow"><span class="slogan-star"><UtensilsCrossed :size="15"/></span>{{c('A LITTLE LOCAL KNOW-HOW','带一点当地人的灵感')}}</span>
-       <BlurReveal :duration=".65" :delay=".1" class="welcome-title"><h1 :class="{'zh-title':uiLang==='zh'}">{{c('Good food.','好好吃饭，')}}<br/><span>{{c('Great little trips.','慢慢旅行。')}}</span></h1></BlurReveal>
-       <p class="welcome-description">{{c('Find your next favourite bite, a little local spot, and the words to get you there.','寻一口当地滋味，逛一段街头巷尾。点餐、问路、看菜单，让搭子陪你一起。')}}</p>
-       <span class="welcome-signoff"><span/>{{c('Your everyday China companion','你的中国旅行搭子')}}</span>
-      </div>
+      <div class="welcome-copy"><span class="slogan-star"><Sparkles :size="19"/></span><BlurReveal :duration=".65" :delay=".1" class="welcome-title"><h1>More China.<br/><span>Less guessing.</span></h1></BlurReveal></div>
       <ExampleDeck :cards="preferences.cards" :ui-lang="uiLang" :autoplay="preferences.autoplay" :paused="settingsOpen||composerFocused||optionsOpen" @launch="launchExample"/>
      </Motion>
 
@@ -73,6 +68,7 @@ import OptionsTray from './components/OptionsTray.vue'
 import TravelResult from './components/TravelResult.vue'
 import PhotoPicker from './components/PhotoPicker.vue'
 import { consumeSSE } from './lib/sse'
+import AccountPanel from './components/AccountPanel.vue'
 
 const inputText = ref('')
 const loading = ref(false)
